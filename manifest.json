@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Music Finder",
+  "version": "1.0",
+  "description": "Identify music playing in the current tab.",
+  "permissions": [
+    "tabCapture",
+    "activeTab",
+    "offscreen"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

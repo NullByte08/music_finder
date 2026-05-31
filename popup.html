@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        width: 250px;
+        padding: 15px;
+        font-family: Arial, sans-serif;
+      }
+      button {
+        width: 100%;
+        padding: 10px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      button:disabled {
+        background-color: #cccccc;
+      }
+      .status {
+        margin-top: 10px;
+        font-weight: bold;
+        color: #555;
+      }
+      #result {
+        margin-top: 15px;
+        word-wrap: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>Tab Music Finder</h3>
+    <button id="startBtn">Identify Music</button>
+    <div class="status" id="status">Ready</div>
+    <div id="result"></div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
