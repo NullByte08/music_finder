@@ -1,12 +1,22 @@
-// Helper function to read and parse the local .env file
-async function getApiKeyFromEnv() {
+// Parse all key-value pairs from the .env file
+async function getEnvVariables() {
   try {
     const response = await fetch(chrome.runtime.getURL(".env"));
     const text = await response.text();
 
-    // Regular expression to find the key in the .env format
-    const match = text.match(/AUDD_API_KEY\s*=\s*([^\s#]+)/);
-    return match ? match[1].trim() : null;
+    const vars = {};
+    const lines = text.split("\n");
+    for (let line of lines) {
+      const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
+      if (match) {
+        const key = match[1];
+        let value = match[2] ? match[2].trim() : "";
+        // Strip surrounding quotes if present
+        if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+        vars[key] = value;
+      }
+    }
+    return vars;
   } catch (error) {
     console.error("Failed to read .env file:", error);
     return null;
@@ -16,13 +26,12 @@ async function getApiKeyFromEnv() {
 chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
   if (message.target === "background" && message.type === "start-capture") {
     try {
-      // Retrieve the key from the .env file
-      const apiKey = await getApiKeyFromEnv();
-      if (!apiKey) {
+      const env = await getEnvVariables();
+      if (!env || !env.ACR_ACCESS_KEY || !env.ACR_ACCESS_SECRET || !env.ACR_HOST) {
         chrome.runtime.sendMessage({
           target: "popup",
           type: "error",
-          message: "API Key (AUDD_API_KEY) not found in .env file.",
+          message: "Missing configuration variables in .env file.",
         });
         return;
       }
@@ -33,9 +42,7 @@ chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
 
       try {
         await chrome.offscreen.closeDocument();
-      } catch (e) {
-        // Safe to ignore if no document was open
-      }
+      } catch (e) {}
 
       await chrome.offscreen.createDocument({
         url: "offscreen.html",
@@ -48,7 +55,7 @@ chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
           target: "offscreen",
           type: "process-stream",
           streamId: streamId,
-          apiKey: apiKey, // Pass the key retrieved from .env
+          env: env, // Send the whole env configuration object
         });
       }, 500);
     } catch (err) {

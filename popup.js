@@ -29,11 +29,23 @@ chrome.runtime.onMessage.addListener((message) => {
     startBtn.disabled = false;
     statusDiv.textContent = "Complete";
 
-    if (message.data && message.data.status === "success" && message.data.result) {
-      const { title, artist, album } = message.data.result;
+    const data = message.data;
+
+    if (data && data.status && data.status.code === 0 && data.metadata && data.metadata.music) {
+      // ACRCloud returns "status.code === 0" on successful matches
+      const song = data.metadata.music[0];
+      const title = song.title;
+      const artist = song.artists.map((a) => a.name).join(", ");
+      const album = song.album ? song.album.name : "Unknown Album";
+
       resultDiv.innerHTML = `<strong>Found:</strong><br>${title} by ${artist}<br><em>${album}</em>`;
+    } else if (data && data.status && data.status.code === 1001) {
+      // 1001 is ACRCloud's code for "no match found"
+      resultDiv.textContent = "Audio captured, but no matching song was found in the database.";
+    } else if (data && data.status) {
+      resultDiv.innerHTML = `<span style="color: red;">API Error:</span><br>${data.status.msg} (Code: ${data.status.code})`;
     } else {
-      resultDiv.textContent = "No music identified or error occurred.";
+      resultDiv.textContent = "Unexpected response format received.";
     }
   } else if (message.type === "error") {
     startBtn.disabled = false;

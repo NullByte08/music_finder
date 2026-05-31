@@ -3,7 +3,6 @@ chrome.runtime.onMessage.addListener(async (message) => {
 
   if (message.type === "process-stream") {
     try {
-      // Fetch the stream via getUserMedia
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           mandatory: {
@@ -14,26 +13,21 @@ chrome.runtime.onMessage.addListener(async (message) => {
         video: false,
       });
 
-      // Note: tabCapture mutes the tab audio by default.
-      // We route it to AudioContext destination so you can still hear it.
+      // Route stream to output so the user can still hear it
       const audioContext = new AudioContext();
       const source = audioContext.createMediaStreamSource(stream);
       source.connect(audioContext.destination);
 
-      // Record audio for identification
       const mediaRecorder = new MediaRecorder(stream);
       const chunks = [];
 
       mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          chunks.push(e.data);
-        }
+        if (e.data.size > 0) chunks.push(e.data);
       };
 
       mediaRecorder.onstop = async () => {
         const blob = new Blob(chunks, { type: "audio/webm" });
 
-        // Stop all tracks to release stream capture
         stream.getTracks().forEach((track) => track.stop());
         audioContext.close();
 
@@ -43,7 +37,7 @@ chrome.runtime.onMessage.addListener(async (message) => {
           text: "Identifying...",
         });
 
-        await sendToAudD(blob, message.apiKey);
+        await sendToACRCloud(blob, message.env);
       };
 
       chrome.runtime.sendMessage({
@@ -52,7 +46,6 @@ chrome.runtime.onMessage.addListener(async (message) => {
         text: "Listening (8s)...",
       });
 
-      // Record for 8 seconds
       mediaRecorder.start();
       setTimeout(() => {
         mediaRecorder.stop();
@@ -68,16 +61,44 @@ chrome.runtime.onMessage.addListener(async (message) => {
   }
 });
 
-async function sendToAudD(audioBlob, apiKey) {
-  const formData = new FormData();
-  formData.append("file", audioBlob, "audio.webm");
-  formData.append("api_token", apiKey);
+// Helper function to sign the request using the Web Crypto API
+async function generateSignature(signString, secret) {
+  const encoder = new TextEncoder();
+  const keyData = encoder.encode(secret);
+  const messageData = encoder.encode(signString);
+
+  const cryptoKey = await window.crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+
+  const signatureBuffer = await window.crypto.subtle.sign("HMAC", cryptoKey, messageData);
+
+  return btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)));
+}
+
+async function sendToACRCloud(audioBlob, env) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signatureVersion = "1";
+  const dataType = "audio";
+  const uri = "/v1/identify";
+
+  // ACRCloud signature generation format
+  const signString = `POST\n${uri}\n${env.ACR_ACCESS_KEY}\n${dataType}\n${signatureVersion}\n${timestamp}`;
 
   try {
-    const response = await fetch("https://api.audd.io/", {
+    const signature = await generateSignature(signString, env.ACR_ACCESS_SECRET);
+
+    const formData = new FormData();
+    formData.append("sample", audioBlob);
+    formData.append("access_key", env.ACR_ACCESS_KEY);
+    formData.append("data_type", dataType);
+    formData.append("signature_version", signatureVersion);
+    formData.append("signature", signature);
+    formData.append("timestamp", timestamp.toString());
+
+    const response = await fetch(`https://${env.ACR_HOST}${uri}`, {
       method: "POST",
       body: formData,
     });
+
     const result = await response.json();
 
     chrome.runtime.sendMessage({
@@ -89,10 +110,9 @@ async function sendToAudD(audioBlob, apiKey) {
     chrome.runtime.sendMessage({
       target: "popup",
       type: "error",
-      message: "API Error: " + error.message,
+      message: "ACRCloud request failed: " + error.message,
     });
   } finally {
-    // Close the offscreen document when work is done
     chrome.offscreen.closeDocument();
   }
 }
