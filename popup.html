@@ -6,9 +6,10 @@
     <title>Tab Music Finder</title>
     <style>
       body {
-        width: 250px;
+        width: 320px;
         padding: 15px;
         font-family: Arial, sans-serif;
+        margin: 0;
       }
       button {
         width: 100%;
@@ -18,6 +19,7 @@
         border: none;
         cursor: pointer;
         font-weight: bold;
+        border-radius: 4px;
       }
       button:disabled {
         background-color: #cccccc;
@@ -26,10 +28,82 @@
         margin-top: 10px;
         font-weight: bold;
         color: #555;
+        text-align: center;
       }
       #result {
         margin-top: 15px;
+        padding: 10px;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+        border: 1px dashed #ccc;
         word-wrap: break-word;
+      }
+      #result:empty {
+        display: none;
+      }
+      .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 20px;
+        border-top: 1px solid #eee;
+        padding-top: 15px;
+      }
+      .history-header h4 {
+        margin: 0;
+      }
+      .clear-btn {
+        background: none;
+        border: none;
+        color: #f44336;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 0;
+        width: auto;
+      }
+      .history-list {
+        max-height: 200px;
+        overflow-y: auto;
+        margin-top: 10px;
+        padding: 0;
+        list-style: none;
+      }
+      .history-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 5px;
+        border-bottom: 1px solid #f1f1f1;
+        font-size: 13px;
+      }
+      .history-details {
+        flex-grow: 1;
+        padding-right: 10px;
+      }
+      .history-song {
+        font-weight: bold;
+      }
+      .history-artist {
+        color: #666;
+        font-size: 11px;
+      }
+      .delete-item-btn {
+        background: none;
+        border: none;
+        color: #ccc;
+        cursor: pointer;
+        font-size: 16px;
+        padding: 5px;
+        width: auto;
+      }
+      .delete-item-btn:hover {
+        color: #f44336;
+      }
+      .empty-history {
+        color: #aaa;
+        font-size: 12px;
+        text-align: center;
+        margin-top: 15px;
       }
     </style>
   </head>
@@ -38,6 +112,12 @@
     <button id="startBtn">Identify Music</button>
     <div class="status" id="status">Ready</div>
     <div id="result"></div>
+
+    <div class="history-header">
+      <h4>Search History</h4>
+      <button id="clearAllBtn" class="clear-btn">Clear All</button>
+    </div>
+    <ul id="historyList" class="history-list"></ul>
 
     <script src="popup.js"></script>
   </body>

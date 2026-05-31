@@ -3,11 +3,7 @@
   "name": "Tab Music Finder",
   "version": "1.0",
   "description": "Identify music playing in the current tab.",
-  "permissions": [
-    "tabCapture",
-    "activeTab",
-    "offscreen"
-  ],
+  "permissions": ["tabCapture", "activeTab", "offscreen", "storage"],
   "action": {
     "default_popup": "popup.html"
   },
